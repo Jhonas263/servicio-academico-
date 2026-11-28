@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Alumno extends Model
 {
     protected $table = 'alumnos';
-    protected $fillable = ['matricula', 'nombres', 'apellido_paterno', 'apellido_materno', 'fecha_nacimiento', 'estatus'];
+    protected $fillable = ['matricula', 'nombres', 'apellido_paterno', 'apellido_materno', 'fecha_nacimiento', 'estatus', 'foto_path', 'documento_path'];
 
     // Un alumno tiene muchas inscripciones (historial por ciclo)
     public function inscripciones()
