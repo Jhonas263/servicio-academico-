@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AlumnoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
@@ -29,9 +30,26 @@ Route::middleware([
     Route::get('/', [DashboardController::class, 'index'])
         ->name('home');
 
-    Route::view('/alumnos', 'alumnos')
+    // Rutas CRUD Alumnos con subida de archivos (SCRUM-22)
+    Route::get('/alumnos', [AlumnoController::class, 'index'])
         ->middleware(RoleMiddleware::class.':administrador,secretaria')
         ->name('alumnos');
+
+    Route::post('/alumnos', [AlumnoController::class, 'store'])
+        ->middleware(RoleMiddleware::class.':administrador,secretaria')
+        ->name('alumnos.store');
+
+    Route::get('/alumnos/{alumno}/editar', [AlumnoController::class, 'edit'])
+        ->middleware(RoleMiddleware::class.':administrador,secretaria')
+        ->name('alumnos.edit');
+
+    Route::put('/alumnos/{alumno}', [AlumnoController::class, 'update'])
+        ->middleware(RoleMiddleware::class.':administrador,secretaria')
+        ->name('alumnos.update');
+
+    Route::patch('/alumnos/{alumno}/baja', [AlumnoController::class, 'bajaLogica'])
+        ->middleware(RoleMiddleware::class.':administrador,secretaria')
+        ->name('alumnos.baja');
 
     Route::view('/docentes', 'docentes')
         ->middleware(RoleMiddleware::class.':administrador')
@@ -54,3 +72,4 @@ Route::middleware([
         ->name('ficha');
 
 });
+
