@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AlumnoController;
+use App\Http\Controllers\CalificacionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
@@ -29,6 +30,19 @@ Route::middleware([
 
     Route::get('/', [DashboardController::class, 'index'])
         ->name('home');
+
+    // Rutas de Calificaciones y Seguimiento (SCRUM-19 + Mejoras PDF)
+    Route::get('/calificaciones', [CalificacionController::class, 'index'])
+        ->middleware(RoleMiddleware::class.':administrador,docente')
+        ->name('calificaciones');
+
+    Route::post('/calificaciones', [CalificacionController::class, 'store'])
+        ->middleware(RoleMiddleware::class.':administrador,docente')
+        ->name('calificaciones.store');
+
+    Route::post('/calificaciones/inscribir', [CalificacionController::class, 'inscribirRapido'])
+        ->middleware(RoleMiddleware::class.':administrador,docente')
+        ->name('calificaciones.inscribir');
 
     // Rutas CRUD Alumnos con subida de archivos (SCRUM-22)
     Route::get('/alumnos', [AlumnoController::class, 'index'])
@@ -72,4 +86,3 @@ Route::middleware([
         ->name('ficha');
 
 });
-
