@@ -6,6 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 
 class Calificacion extends Model
 {
-     protected $table = 'calificacion'; 
+     protected $table = 'calificaciones'; 
     protected $guarded = [];
 }

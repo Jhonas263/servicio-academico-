@@ -11,6 +11,10 @@ use App\Models\Alumno;
 use App\Models\Tutor;
 use App\Models\Inscripcion;
 use App\Models\Pago;
+use App\Models\Docente;
+use App\Models\Materia;
+use Illuminate\Support\Facades\DB;
+
 
 class DatabaseSeeder extends Seeder
 {
@@ -21,7 +25,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Josué López Álvarez',
             'email' => 'admin@utt.edu.mx',
             'password' => Hash::make('1234'),
-            'rol' => 'Administrador',
+            'rol' => 'administrador',
             'activo' => true,
         ]);
 
@@ -90,5 +94,56 @@ class DatabaseSeeder extends Seeder
             'estatus' => 'Pagado',
             'registrado_por' => $cajero->id,
         ]);
+
+             // 7. Crear Docente y Materias de Prueba para SCRUM-19
+     $docente = Docente::create([
+         'numero_empleado' => 'DOC-2026-01',
+         'nombres' => 'Roberto',
+         'apellidos' => 'Salazar Ruiz',
+         'email' => 'docente@utt.edu.mx',
+         'estatus' => 'Activo',
+     ]);
+
+     // Crear usuario de acceso para el docente
+     User::create([
+         'name' => 'Roberto Salazar Ruiz',
+         'email' => 'docente@utt.edu.mx',
+         'password' => Hash::make('1234'),
+         'rol' => 'docente',
+         'activo' => true,
+     ]);
+
+     $mat1 = Materia::create([
+         'clave' => 'MAT-301',
+         'nombre' => 'Matemáticas Aplicadas',
+         'descripcion' => 'Álgebra y geometría básica',
+         'activa' => true,
+     ]);
+
+     $mat2 = Materia::create([
+         'clave' => 'ESP-302',
+         'nombre' => 'Español y Redacción',
+         'descripcion' => 'Comprensión lectora y gramática',
+         'activa' => true,
+     ]);
+
+     // Asignar ambas materias al grupo 3° A con el docente
+     DB::table('grupo_materias')->insert([
+         [
+             'grupo_id' => $grupo->id,
+             'materia_id' => $mat1->id,
+             'docente_id' => $docente->id,
+             'created_at' => now(),
+             'updated_at' => now(),
+         ],
+         [
+             'grupo_id' => $grupo->id,
+             'materia_id' => $mat2->id,
+             'docente_id' => $docente->id,
+             'created_at' => now(),
+             'updated_at' => now(),
+         ],
+     ]);
+
     }
 }

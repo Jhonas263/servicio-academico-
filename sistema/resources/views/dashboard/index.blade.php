@@ -56,10 +56,12 @@
             @break
 
         @case('docente')
-            <h2>Panel docente</h2>
-            <p>Próximamente: grupos, materias y calificaciones.</p>
-            @break
-
+                <h2>Panel docente</h2>
+         <p>Captura de parciales, cálculo de promedios y seguimiento académico.</p>
+         <a href="{{ route('calificaciones') }}" class="btn">
+             Capturar y Consultar Calificaciones
+         </a>
+         @break
         @case('tutor')
             <h2>Panel de padres de familia</h2>
             <p>Próximamente: hijos, pagos y calificaciones.</p>
