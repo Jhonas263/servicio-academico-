@@ -1,40 +1,75 @@
-{{-- resources/views/ficha.blade.php --}}
 @extends('layouts.app')
 
-@section('title', 'Emisión de Ficha de Pago')
+@section('title', 'Ficha de Pago ' . $pago->folio)
 
 @section('content')
-    <div class="head">
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+        }
+    </style>
+
+    <div class="head no-print">
         <div>
-            <h1>Ficha de Pago Individual</h1>
-            <p class="sub">Documento formal de recaudación financiera.</p>
+            <h1>Comprobante / Ficha de Pago</h1>
+            <p class="sub">Folio oficial: {{ $pago->folio }}</p>
         </div>
-        <div class="noprint">
-            <button class="btn" onclick="window.print()">🖨️ Imprimir Ficha</button>
+        <div style="display: flex; gap: 10px;">
+            <button type="button" onclick="window.print()" class="btn p">🖨️ Imprimir / Guardar PDF</button>
+            <a href="{{ route('pagos') }}" class="btn">← Volver a Pagos</a>
         </div>
     </div>
 
-    <center>
-    <section class="card ficha" style="max-width:560px; border:2px dashed var(--line); padding:24px; text-align:left;">
-        <div style="display:flex; justify-content:between; justify-content:space-between; align-items:center; border-bottom:2px solid var(--line); padding-bottom:12px;">
-            <h3>UNIVERSIDAD TECNOLÓGICA DE TORREÓN</h3>
-            <strong>Folio: #2026-0084</strong>
+    <section class="card" style="max-width: 720px; margin: 0 auto;">
+        <div style="display: flex; justify-content: space-between; border-bottom: 2px solid var(--line); padding-bottom: 15px; margin-bottom: 20px;">
+            <div>
+                <h2 style="margin: 0; color: var(--brand);">Sistema Académico Escolar</h2>
+                <small style="color: var(--muted);">Departamento de Caja y Control Financiero</small>
+            </div>
+            <div style="text-align: right;">
+                <strong>FOLIO: {{ $pago->folio }}</strong><br>
+                <span class="st {{ $pago->estatus }}">{{ strtoupper($pago->estatus) }}</span>
+            </div>
         </div>
-        
-        <br>
-        <p><strong>Alumno:</strong> Luis Pérez</p>
-        <p><strong>Matrícula:</strong> A002</p>
-        <p><strong>Concepto:</strong> Colegiatura Octubre 2026</p>
-        <p><strong>Fecha Límite:</strong> 31/10/2026</p>
-        <p><strong>Monto Total a Liquidar:</strong> <span style="font-size:1.3rem; color:var(--brand); font-weight:bold;">$1,800.00 MXN</span></p>
-        
-        <br>
-        <div class="flow" style="font-size:.85rem; color:var(--muted); text-align:center;">
-            <p>Referencia Bancaria: <strong>00021800202610317492</strong></p>
-            <!-- Simulación de Código de Barras-->
-            <div class="bar" style="height:56px; background:repeating-linear-gradient(90deg, var(--text) 0 2px, transparent 2px 5px); width:80%; margin:12px auto;"></div>
-            <p>* Presentar esta ficha directamente en ventanilla bancaria o caja escolar *</p>
-        </div>
-    </section>
-    </center>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+            <div>
+                <small style="color: var(--muted);">ALUMNO:</small><br>
+                <strong>{{ $pago->inscripcion->alumno->nombres }} {{ $pago->inscripcion->alumno->apellido_paterno }} {{ $pago->inscripcion->alumno->apellido_materno }}</strong>
+            </div>
+            <div>
+                <small style="color: var(--muted);">MATRÍCULA Y GRUPO:</small><br>
+                <strong>{{ $pago->inscripcion->alumno->matricula }}</strong> ({{ $pago->inscripcion->grupo->grado ?? '' }}° {{ $pago->inscripcion->grupo->nombre_grupo ?? '' }})
+            </div>
+            <div>
+                <small style="color: var(--muted);">FECHA DE EMISIÓN / VENCIMIENTO:</small><br>
+                <strong>{{ $pago->fecha_vencimiento ?? now()->format('Y-m-d') }}</strong>
+            </div>
+            <div>
+                <small style="color: var(--muted);">MÉTODO / FECHA DE PAGO:</small><br>
+
+                             <strong>{{ $pago->estatus === 'Pagado' ? ($pago->metodo_pago . ' (' . $pago->fecha_pago . ')') : 'Pendiente de pago en ventanilla' }}</strong>
+         </div>
+     </div>
+
+     <table style="margin-bottom: 20px;">
+         <thead>
+             <tr>
+                 <th>Descripción del Concepto</th>
+                 <th style="text-align: right;">Importe</th>
+             </tr>
+         </thead>
+         <tbody>
+             <tr>
+                 <td>{{ $pago->concepto }}</td>
+                 <td style="text-align: right;"><strong>${{ number_format($pago->importe, 2) }} MXN</strong></td>
+             </tr>
+         </tbody>
+     </table>
+
+     <p style="font-size: 12px; color: var(--muted); text-align: center; margin-top: 30px;">
+         Documento generado electrónicamente por el Sistema Académico. Válido como ficha de referencia bancaria o comprobante de caja.
+     </p>
+ </section>
 @endsection
+

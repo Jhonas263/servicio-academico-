@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\RoleMiddleware;
+use App\Http\Controllers\PagoController;
 use Illuminate\Support\Facades\Route;
 
 // Configuración inicial del 2FA
@@ -77,12 +78,22 @@ Route::middleware([
         ->middleware(RoleMiddleware::class.':administrador')
         ->name('materias');
 
-    Route::view('/pagos', 'pagos')
+       // Rutas de Control de Pagos y Ficha de Cobro
+    Route::get('/pagos', [PagoController::class, 'index'])
         ->middleware(RoleMiddleware::class.':administrador,cajero')
         ->name('pagos');
 
-    Route::view('/pagos/ficha', 'ficha')
+    Route::post('/pagos', [PagoController::class, 'store'])
         ->middleware(RoleMiddleware::class.':administrador,cajero')
-        ->name('ficha');
+        ->name('pagos.store');
+
+    Route::patch('/pagos/{pago}/liquidar', [PagoController::class, 'liquidar'])
+        ->middleware(RoleMiddleware::class.':administrador,cajero')
+        ->name('pagos.liquidar');
+
+    Route::get('/pagos/{pago}/ficha', [PagoController::class, 'ficha'])
+        ->middleware(RoleMiddleware::class.':administrador,cajero')
+        ->name('pagos.ficha');
+
 
 });
