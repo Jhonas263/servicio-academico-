@@ -3,14 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Alumno;
+use App\Models\Tutor;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class AlumnoController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Alumno::query();
+        $query = Alumno::with('tutores');
 
         if ($request->filled('buscar')) {
             $termino = $request->buscar;
@@ -39,24 +41,43 @@ class AlumnoController extends Controller
             'fecha_nacimiento' => 'nullable|date',
             'foto' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
             'documento' => 'nullable|mimes:pdf|max:5120',
+            'tutor_nombre' => 'nullable|string|max:120',
+            'tutor_telefono' => 'nullable|string|max:20',
+            'tutor_parentesco' => 'nullable|string|max:50',
         ]);
 
-        $datos = $request->only([
-            'matricula', 'nombres', 'apellido_paterno', 'apellido_materno', 'fecha_nacimiento'
-        ]);
-        $datos['estatus'] = 'Activo';
+        DB::transaction(function () use ($request) {
+            $datos = $request->only([
+                'matricula', 'nombres', 'apellido_paterno', 'apellido_materno', 'fecha_nacimiento'
+            ]);
+            $datos['estatus'] = 'Activo';
 
-        if ($request->hasFile('foto')) {
-            $datos['foto_path'] = $request->file('foto')->store('alumnos/fotos', 'public');
-        }
+            if ($request->hasFile('foto')) {
+                $datos['foto_path'] = $request->file('foto')->store('alumnos/fotos', 'public');
+            }
 
-        if ($request->hasFile('documento')) {
-            $datos['documento_path'] = $request->file('documento')->store('alumnos/documentos', 'public');
-        }
+            if ($request->hasFile('documento')) {
+                $datos['documento_path'] = $request->file('documento')->store('alumnos/documentos', 'public');
+            }
 
-        Alumno::create($datos);
+            $alumno = Alumno::create($datos);
 
-        return redirect()->route('alumnos')->with('exito', 'Alumno registrado correctamente.');
+            // Si se capturó un tutor, lo creamos y vinculamos en alumno_tutor
+            if ($request->filled('tutor_nombre')) {
+                $tutor = Tutor::create([
+                    'nombres' => $request->tutor_nombre,
+                    'apellido_paterno' => '(Tutor registrado)',
+                    'telefono' => $request->tutor_telefono ?? 'Sin teléfono',
+                ]);
+
+                $alumno->tutores()->attach($tutor->id, [
+                    'parentesco' => $request->tutor_parentesco ?? 'Padre/Madre',
+                    'es_principal' => true,
+                ]);
+            }
+        });
+
+        return redirect()->route('alumnos')->with('exito', 'Alumno y tutor registrados correctamente.');
     }
 
     public function edit(Alumno $alumno)
@@ -106,3 +127,4 @@ class AlumnoController extends Controller
         return redirect()->route('alumnos')->with('exito', 'El alumno fue dado de baja lógica.');
     }
 }
+

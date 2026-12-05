@@ -5,8 +5,8 @@
 @section('content')
     <div class="head">
         <div>
-            <h1>Gestión de Alumnos</h1>
-            <p class="sub">Expedientes, fotografías y documentación digital en MySQL.</p>
+            <h1>Gestión de Alumnos y Tutores</h1>
+            <p class="sub">Expedientes, fotografías, documentación digital y contacto familiar.</p>
         </div>
     </div>
 
@@ -26,7 +26,7 @@
         </div>
     @endif
 
-    {{-- Formulario de Alta --}}
+    {{-- Formulario de Alta (Alumno + Tutor) --}}
     <section class="card">
         <h2>Registrar Nuevo Alumno</h2>
         <form action="{{ route('alumnos.store') }}" method="POST" enctype="multipart/form-data">
@@ -54,6 +54,24 @@
                     <input type="file" name="documento" accept="application/pdf" style="width:100%;">
                 </label>
             </div>
+
+            <h3 style="margin-top: 20px; margin-bottom: 10px; font-size: 16px; color: var(--brand);">Datos del Padre o Tutor (Opcional)</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+                <label>Nombre del Tutor
+                    <input type="text" name="tutor_nombre" placeholder="Ej. María Méndez" value="{{ old('tutor_nombre') }}" style="width:100%;">
+                </label>
+                <label>Teléfono de Contacto
+                    <input type="text" name="tutor_telefono" placeholder="Ej. 871-123-4567" value="{{ old('tutor_telefono') }}" style="width:100%;">
+                </label>
+                <label>Parentesco
+                    <select name="tutor_parentesco" style="width:100%;">
+                        <option value="Madre">Madre</option>
+                        <option value="Padre">Padre</option>
+                        <option value="Tutor Legal">Tutor Legal</option>
+                    </select>
+                </label>
+            </div>
+
             <br>
             <button type="submit" class="btn p">Guardar Expediente</button>
         </form>
@@ -82,6 +100,7 @@
                     <th>Foto</th>
                     <th>Matrícula</th>
                     <th>Nombre Completo</th>
+                    <th>Tutor / Contacto</th>
                     <th>Expediente PDF</th>
                     <th>Estatus</th>
                     <th>Acciones</th>
@@ -99,6 +118,15 @@
                         </td>
                         <td><strong>{{ $alumno->matricula }}</strong></td>
                         <td>{{ $alumno->nombres }} {{ $alumno->apellido_paterno }} {{ $alumno->apellido_materno }}</td>
+                        <td>
+                            @if ($alumno->tutores->isNotEmpty())
+                                @php $tutor = $alumno->tutores->first(); @endphp
+                                <strong>{{ $tutor->nombres }}</strong><br>
+                                <small style="color: var(--muted);">{{ $tutor->pivot->parentesco }} • {{ $tutor->telefono }}</small>
+                            @else
+                                <span style="color: var(--muted);">Sin tutor</span>
+                            @endif
+                        </td>
                         <td>
                             @if ($alumno->documento_path)
                                 <a href="{{ asset('storage/' . $alumno->documento_path) }}" target="_blank" class="btn s">Ver PDF</a>
@@ -120,7 +148,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" style="text-align: center; color: var(--muted);">No se encontraron alumnos registrados.</td>
+                        <td colspan="7" style="text-align: center; color: var(--muted);">No se encontraron alumnos registrados.</td>
                     </tr>
                 @endforelse
             </tbody>
