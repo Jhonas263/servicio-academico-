@@ -6,6 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 
 class Materia extends Model
 {
-     protected $table = 'materia';
+     protected $table = 'materias';
     protected $guarded = [];
 }
