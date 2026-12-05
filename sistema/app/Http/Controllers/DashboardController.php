@@ -2,32 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Alumno;
+use App\Models\Docente;
+use App\Models\Pago;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $user = $request->user();
+        $rol = $request->user()?->rol ?? 'administrador';
 
-        return match ($user->rol) {
+        $stats = [
+            'alumnos_activos' => Alumno::where('estatus', 'Activo')->count(),
+            'docentes_activos' => Docente::where('estatus', 'Activo')->count(),
+            'pagos_pendientes' => Pago::whereIn('estatus', ['Pendiente', 'Vencido'])->count(),
+            'total_recaudado' => Pago::where('estatus', 'Pagado')->sum('importe'),
+        ];
 
-            'administrador' => view('home', [
-                'user' => $user,
-            ]),
-
-            'cajero' => redirect()->route('pagos'),
-
-            'secretaria',
-            'docente',
-            'tutor',
-            'alumno',
-            'direccion',
-            'rh' => view('dashboard.index', [
-                'user' => $user,
-            ]),
-
-            default => abort(403, 'Rol no autorizado.'),
-        };
+        return view('dashboard.index', compact('rol', 'stats'));
     }
 }
