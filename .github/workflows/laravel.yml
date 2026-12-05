@@ -1,0 +1,37 @@
+name: Laravel CI - Pruebas Automatizadas
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  laravel-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./sistema
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Configurar PHP 8.2
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.2'
+        extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, dom, curl
+        coverage: none
+
+    - name: Instalar dependencias con Composer
+      run: composer install --no-interaction --prefer-dist
+
+    - name: Preparar entorno y ejecutar pruebas
+      env:
+        APP_ENV: testing
+        DB_CONNECTION: sqlite
+        DB_DATABASE: ":memory:"
+      run: |
+        cp .env.example .env
+        php artisan key:generate
+        php artisan test
