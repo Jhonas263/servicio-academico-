@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 
@@ -45,17 +44,19 @@
                 <div class="top-actions">
 
                     <span class="top-username">
-                        {{ session('usuario', 'Invitado') }}
+                        {{ auth()->user()?->name ?? 'Invitado' }}
                     </span>
 
                     <span class="role-badge">
-                        {{ session('rol', 'Sin rol') }}
+                        {{ ucfirst(auth()->user()?->rol ?? 'Sin rol') }}
                     </span>
 
-                    <a href="{{ route('logout') }}"
-                       class="logout-link">
-                        Salir
-                    </a>
+                    <form method="POST" action="{{ route('logout') }}" style="display:inline; margin:0;">
+                        @csrf
+                        <button type="submit" class="logout-link" style="background:none; border:none; cursor:pointer; font:inherit;">
+                            Salir
+                        </button>
+                    </form>
 
                 </div>
 
