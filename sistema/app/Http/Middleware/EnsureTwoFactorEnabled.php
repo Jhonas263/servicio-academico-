@@ -8,18 +8,17 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureTwoFactorEnabled
 {
-    public function handle(Request $request, Closure $next): Response
-    {
+    public function handle(
+        Request $request,
+        Closure $next
+    ): Response {
         $user = $request->user();
 
         if (!$user) {
             return redirect()->route('login');
         }
 
-        if (
-            empty($user->two_factor_secret) ||
-            empty($user->two_factor_confirmed_at)
-        ) {
+        if (!$user->tiene2FAConfirmado()) {
             return redirect()->route('two-factor.setup');
         }
 

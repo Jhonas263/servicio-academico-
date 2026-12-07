@@ -13,21 +13,18 @@ class RoleMiddleware
         Closure $next,
         string ...$roles
     ): Response {
-
         $user = $request->user();
 
         if (!$user) {
             return redirect()->route('login');
         }
 
-        if (
-            !$user->activo ||
-            !in_array($user->rol, $roles, true)
-        ) {
-            abort(403, 'No tienes permisos para acceder a este módulo.');
-        }
+        abort_unless(
+            $user->tieneRol(...$roles),
+            403,
+            'No tienes permisos para acceder a este módulo.'
+        );
 
         return $next($request);
     }
 }
-

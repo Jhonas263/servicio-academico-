@@ -11,6 +11,17 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
+    public const ROLES = [
+        'administrador' => 'Administrador',
+        'secretaria' => 'Secretaría',
+        'cajero' => 'Cajero Escolar',
+        'docente' => 'Docente',
+        'tutor' => 'Padre de Familia',
+        'alumno' => 'Alumno',
+        'direccion' => 'Dirección',
+        'rh' => 'Recursos Humanos',
+    ];
+
     protected $fillable = [
         'name',
         'email',
@@ -42,18 +53,24 @@ class User extends Authenticatable
             && in_array($this->rol, $roles, true);
     }
 
+    public function tieneRolValido(): bool
+    {
+        return array_key_exists($this->rol, self::ROLES);
+    }
+
+    public function esAdministrador(): bool
+    {
+        return $this->tieneRol('administrador');
+    }
+
+    public function tiene2FAConfirmado(): bool
+    {
+        return !empty($this->two_factor_secret)
+            && !empty($this->two_factor_confirmed_at);
+    }
+
     public function getNombreRolAttribute(): string
     {
-        return match ($this->rol) {
-            'administrador' => 'Administrador',
-            'secretaria' => 'Secretaría',
-            'cajero' => 'Cajero Escolar',
-            'docente' => 'Docente',
-            'tutor' => 'Padre de Familia',
-            'alumno' => 'Alumno',
-            'direccion' => 'Dirección',
-            'rh' => 'Recursos Humanos',
-            default => 'Sin rol asignado',
-        };
+        return self::ROLES[$this->rol] ?? 'Sin rol asignado';
     }
 }
