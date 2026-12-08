@@ -31,6 +31,21 @@
                 <span class="side-icon">♙</span>
                 <span>Alumnos</span>
             </a>
+            <a href="{{ route('ciclos.index') }}"
+            class="side-link {{ request()->routeIs('ciclos.*') ? 'active' : '' }}"
+             @if(request()->routeIs('ciclos.*')) aria-current="page" @endif>
+
+             <span class="side-icon">▣</span>
+            <span>Ciclos escolares</span>
+            </a>
+            <a href="{{ route('grupos') }}"
+               class="side-link {{ request()->routeIs('grupos*') ? 'active' : '' }}"
+               @if(request()->routeIs('grupos*')) aria-current="page" @endif>
+
+            <span class="side-icon">▦</span>
+            <span>Grupos</span>
+
+</a>
         @endif
 
         @if(in_array($rol, ['administrador', 'docente']))
@@ -49,14 +64,6 @@
                 <span class="side-icon">♧</span>
                 <span>Docentes</span>
             </a>
-
-            <a href="{{ route('grupos') }}"
-               class="side-link {{ request()->routeIs('grupos*') ? 'active' : '' }}"
-               @if(request()->routeIs('grupos*')) aria-current="page" @endif>
-                <span class="side-icon">▦</span>
-                <span>Grupos</span>
-            </a>
-
             <a href="{{ route('materias') }}"
                class="side-link {{ request()->routeIs('materias*') ? 'active' : '' }}"
                @if(request()->routeIs('materias*')) aria-current="page" @endif>

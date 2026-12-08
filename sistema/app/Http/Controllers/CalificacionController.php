@@ -6,7 +6,10 @@ use App\Models\Alumno;
 use App\Models\Calificacion;
 use App\Models\Inscripcion;
 use Illuminate\Http\Request;
+use App\Services\InscripcionService;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
+use App\Models\Grupo;
 
 class CalificacionController extends Controller
 {
@@ -41,12 +44,39 @@ class CalificacionController extends Controller
                 ->get();
 
             // Alumnos activos que aún no están inscritos en este grupo
-            $idsInscritos = $inscripciones->pluck('alumno_id');
-            $alumnosDisponibles = Alumno::where('estatus', 'Activo')
-                ->whereNotIn('id', $idsInscritos)
-                ->orderBy('apellido_paterno')
-                ->get();
 
+if ($request->user()->rol === 'administrador') {
+
+    $grupo = Grupo::with('cicloEscolar')
+        ->findOrFail($asignacionActual->grupo_id);
+
+    if (
+        $grupo->cicloEscolar->estaVigente()
+        && $grupo->tieneCupo()
+    ) {
+        $alumnosDisponibles = Alumno::where('estatus', 'Activo')
+            ->whereDoesntHave('inscripciones', function ($query) use ($grupo) {
+
+                $query->where(function ($q) use ($grupo) {
+
+                    $q->where('grupo_id', $grupo->id)
+                        ->orWhere(function ($activa) use ($grupo) {
+
+                                    $activa->where('estatus', 'Activa')
+                                    ->whereHas('grupo', function ($g) use ($grupo) {
+
+                                    $g->where(
+                                        'ciclo_escolar_id',
+                                        $grupo->ciclo_escolar_id
+                                    );
+                                       });
+                                    });
+                            });
+                        })
+                        ->orderBy('apellido_paterno')
+                        ->get();
+                 }
+            }
             $alumnosInscritos = $inscripciones->map(function ($inscripcion) use ($asignacionActual) {
                 $notas = Calificacion::where('inscripcion_id', $inscripcion->id)
                     ->where('grupo_materia_id', $asignacionActual->grupo_materia_id)
@@ -76,62 +106,119 @@ class CalificacionController extends Controller
         return view('calificaciones', compact('asignaciones', 'asignacionActual', 'alumnosInscritos', 'alumnosDisponibles'));
     }
 
-    public function store(Request $request)
-    {
-        $request->validate([
-            'grupo_materia_id' => 'required|exists:grupo_materias,id',
-            'notas' => 'required|array',
-            'notas.*.p1' => 'nullable|numeric|min:0|max:10',
-            'notas.*.p2' => 'nullable|numeric|min:0|max:10',
-            'notas.*.final' => 'nullable|numeric|min:0|max:10',
-            'notas.*.observaciones' => 'nullable|string|max:500',
-        ]);
 
-        $grupoMateriaId = $request->grupo_materia_id;
+public function store(Request $request)
+{
+    $datos = $request->validate([
+        'grupo_materia_id' => 'required|integer|exists:grupo_materias,id',
+        'notas' => 'required|array',
+        'notas.*' => 'required|array',
+        'notas.*.p1' => 'nullable|numeric|min:0|max:10',
+        'notas.*.p2' => 'nullable|numeric|min:0|max:10',
+        'notas.*.final' => 'nullable|numeric|min:0|max:10',
+        'notas.*.observaciones' => 'nullable|string|max:500',
+    ]);
 
-        foreach ($request->notas as $inscripcionId => $datos) {
-            foreach (['p1' => 'Parcial 1', 'p2' => 'Parcial 2', 'final' => 'Final'] as $campo => $periodo) {
-                if (isset($datos[$campo]) && $datos[$campo] !== '') {
+    $grupoMateriaId = $datos['grupo_materia_id'];
+
+    DB::transaction(function () use ($datos, $grupoMateriaId) {
+
+        $asignacion = DB::table('grupo_materias')
+            ->where('id', $grupoMateriaId)
+            ->lockForUpdate()
+            ->first();
+
+        abort_unless($asignacion, 404);
+
+        foreach ($datos['notas'] as $inscripcionId => $nota) {
+
+            if (!ctype_digit((string) $inscripcionId)) {
+                throw ValidationException::withMessages([
+                    'notas' => 'Identificador de inscripción no válido.',
+                ]);
+            }
+
+            $inscripcion = Inscripcion::where('id', $inscripcionId)
+                ->where('grupo_id', $asignacion->grupo_id)
+                ->where('estatus', 'Activa')
+                ->lockForUpdate()
+                ->first();
+
+            if (!$inscripcion) {
+                throw ValidationException::withMessages([
+                    'notas' => 'Una inscripción no pertenece al grupo o está inactiva.',
+                ]);
+            }
+
+            foreach ([
+                'p1' => 'Parcial 1',
+                'p2' => 'Parcial 2',
+                'final' => 'Final',
+            ] as $campo => $periodo) {
+
+                if (isset($nota[$campo]) && $nota[$campo] !== '') {
+
                     Calificacion::updateOrCreate(
                         [
-                            'inscripcion_id' => $inscripcionId,
+                            'inscripcion_id' => $inscripcion->id,
                             'grupo_materia_id' => $grupoMateriaId,
                             'periodo' => $periodo,
                         ],
                         [
-                            'calificacion' => $datos[$campo],
-                            'observaciones' => $datos['observaciones'] ?? null,
+                            'calificacion' => $nota[$campo],
+                            'observaciones' => $nota['observaciones'] ?? null,
                         ]
                     );
+
                 }
             }
         }
 
-        return redirect()->route('calificaciones', ['grupo_materia_id' => $grupoMateriaId])
-            ->with('exito', 'Calificaciones guardadas y promedios actualizados correctamente.');
-    }
+    }, 3);
+
+    return redirect()
+        ->route('calificaciones', [
+            'grupo_materia_id' => $grupoMateriaId,
+        ])
+        ->with(
+            'exito',
+            'Calificaciones guardadas y promedios actualizados correctamente.'
+        );
+}
+
 
     // Inscripción rápida de alumno al grupo desde la vista de calificaciones
-    public function inscribirRapido(Request $request)
-    {
-        $request->validate([
-            'alumno_id' => 'required|exists:alumnos,id',
-            'grupo_id' => 'required|exists:grupos,id',
-            'grupo_materia_id' => 'required|exists:grupo_materias,id',
+
+public function inscribirRapido(
+    Request $request,
+    InscripcionService $servicio
+) {
+    $datos = $request->validate([
+        'alumno_id' => 'required|integer|exists:alumnos,id',
+        'grupo_id' => 'required|integer|exists:grupos,id',
+        'grupo_materia_id' => 'required|integer|exists:grupo_materias,id',
+    ]);
+
+    $asignacion = DB::table('grupo_materias')
+        ->where('id', $datos['grupo_materia_id'])
+        ->first();
+
+    if ((int) $asignacion->grupo_id !== (int) $datos['grupo_id']) {
+        throw ValidationException::withMessages([
+            'grupo_id' => 'La materia no pertenece al grupo seleccionado.',
         ]);
-
-        Inscripcion::firstOrCreate(
-            [
-                'alumno_id' => $request->alumno_id,
-                'grupo_id' => $request->grupo_id,
-            ],
-            [
-                'fecha_inscripcion' => now()->toDateString(),
-                'estatus' => 'Activa',
-            ]
-        );
-
-        return redirect()->route('calificaciones', ['grupo_materia_id' => $request->grupo_materia_id])
-            ->with('exito', 'Alumno inscrito al grupo correctamente.');
     }
+
+    $servicio->inscribir(
+        (int) $datos['alumno_id'],
+        (int) $asignacion->grupo_id
+    );
+
+    return redirect()
+        ->route('calificaciones', [
+            'grupo_materia_id' => $asignacion->id,
+        ])
+        ->with('exito', 'Alumno inscrito al grupo correctamente.');
+}
+
 }

@@ -5,55 +5,53 @@
 
 @section('content')
 
-@php
-$grupos = [];
-
-for ($grado = 1; $grado <= 6; $grado++) {
-    foreach (['A', 'B'] as $letra) {
-        $grupos[] = [
-            'clave' => 'GRP-' . $grado . $letra,
-            'grado' => $grado,
-            'grupo' => $letra,
-            'nombre' => $grado . '° ' . $letra,
-            'turno' => 'Matutino',
-            'alumnos' => 18 + (($grado * 3 + ord($letra)) % 8),
-            'estado' => 'Activo'
-        ];
-    }
-}
-@endphp
-
-<section class="directory-page" id="moduloGrupos">
+<section class="directory-page">
 
     <div class="head page-intro">
         <div>
             <span class="eyebrow">ORGANIZACIÓN ACADÉMICA</span>
             <h1>Grupos escolares</h1>
             <p class="sub">
-                Consulta los grados y grupos de la institución.
+                Consulta y administra los grupos de la institución.
             </p>
         </div>
 
-        <span class="dashboard-chip">
-            Ciclo escolar 2026–2027
-        </span>
+        <a href="{{ route('grupos.create') }}" class="btn p">
+            + Nuevo grupo
+        </a>
     </div>
 
+    @if(session('exito'))
+        <div class="card" style="padding:15px; color:#166534; margin-bottom:15px;">
+            {{ session('exito') }}
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="card" style="padding:15px; color:#b91c1c; margin-bottom:15px;">
+            @foreach($errors->all() as $error)
+                <p>{{ $error }}</p>
+            @endforeach
+        </div>
+    @endif
+
     <div class="directory-summary">
+
         <div class="summary-tile">
             <span>Grupos registrados</span>
-            <strong>{{ count($grupos) }}</strong>
+            <strong>{{ $totalGrupos }}</strong>
         </div>
 
         <div class="summary-tile">
-            <span>Grados escolares</span>
-            <strong>6</strong>
+            <span>Grupos en ciclos vigentes</span>
+            <strong>{{ $gruposVigentes }}</strong>
         </div>
 
         <div class="summary-tile">
-            <span>Turno</span>
-            <strong style="font-size:21px">Matutino</strong>
+            <span>Inscripciones activas</span>
+            <strong>{{ $totalInscripciones }}</strong>
         </div>
+
     </div>
 
     <div class="card directory-card">
@@ -61,40 +59,61 @@ for ($grado = 1; $grado <= 6; $grado++) {
         <div class="directory-heading">
             <h2>Consultar grupos</h2>
             <p class="sub">
-                Encuentra un grupo por grado, letra o clave.
+                Filtra los grupos por ciclo escolar, grado o nombre.
             </p>
         </div>
 
-        <form id="formBuscarGrupos"
+        <form method="GET"
+              action="{{ route('grupos') }}"
               class="directory-filters">
 
-            <div class="form-field search-field">
-                <label for="buscarGrupo">
-                    Nombre o clave del grupo
-                </label>
-                <input id="buscarGrupo"
-                       type="search"
-                       placeholder="Ej. 3° A o GRP-3A">
+            <div class="form-field">
+                <label for="buscar">Buscar grupo</label>
+
+                <input type="search"
+                       id="buscar"
+                       name="buscar"
+                       maxlength="100"
+                       placeholder="Ej. A o 2026-2027"
+                       value="{{ request('buscar') }}">
             </div>
 
             <div class="form-field">
-                <label for="filtroGradoGrupo">Grado</label>
-                <select id="filtroGradoGrupo">
-                    <option value="">Todos los grados</option>
-                    @for($i = 1; $i <= 6; $i++)
-                        <option value="{{ $i }}">
-                            {{ $i }}° grado
+                <label for="ciclo_escolar_id">Ciclo escolar</label>
+
+                <select name="ciclo_escolar_id"
+                        id="ciclo_escolar_id">
+
+                    <option value="">Todos los ciclos</option>
+
+                    @foreach($ciclos as $ciclo)
+                        <option value="{{ $ciclo->id }}"
+                            @selected(request('ciclo_escolar_id') == $ciclo->id)>
+
+                            {{ $ciclo->nombre }}
+
                         </option>
-                    @endfor
+                    @endforeach
+
                 </select>
             </div>
 
             <div class="form-field">
-                <label for="filtroLetraGrupo">Grupo</label>
-                <select id="filtroLetraGrupo">
-                    <option value="">Todos</option>
-                    <option value="A">Grupo A</option>
-                    <option value="B">Grupo B</option>
+                <label for="grado">Grado</label>
+
+                <select name="grado" id="grado">
+
+                    <option value="">Todos los grados</option>
+
+                    @for($i = 1; $i <= 6; $i++)
+                        <option value="{{ $i }}"
+                            @selected(request('grado') == $i)>
+
+                            {{ $i }}° grado
+
+                        </option>
+                    @endfor
+
                 </select>
             </div>
 
@@ -102,359 +121,240 @@ for ($grado = 1; $grado <= 6; $grado++) {
                 Buscar
             </button>
 
-            <button type="button"
-                    class="btn"
-                    id="limpiarGrupos">
+            <a href="{{ route('grupos') }}" class="btn">
                 Limpiar filtros
-            </button>
+            </a>
+
         </form>
 
-        <div class="grupos-grid" id="listaGrupos">
+        <div class="grupos-grid">
 
-            @foreach($grupos as $grupo)
+            @forelse($grupos as $grupo)
 
-                <article class="grupo-card"
-                         data-nombre="{{ $grupo['nombre'] }}"
-                         data-clave="{{ $grupo['clave'] }}"
-                         data-grado="{{ $grupo['grado'] }}"
-                         data-grupo="{{ $grupo['grupo'] }}">
+                @php
+                    $ocupados = $grupo->inscripciones_activas_count;
+
+                    $disponibles = $grupo->capacidad === null
+                        ? null
+                        : max(0, $grupo->capacidad - $ocupados);
+
+                    $porcentaje = $grupo->capacidad > 0
+                        ? min(100, round(($ocupados / $grupo->capacidad) * 100))
+                        : 0;
+                @endphp
+
+                <article class="grupo-card">
 
                     <div class="grupo-card-top">
+
                         <span class="grupo-avatar">
-                            {{ $grupo['grado'] }}{{ $grupo['grupo'] }}
+                            {{ $grupo->grado }}{{ $grupo->nombre_grupo }}
                         </span>
-                        <span class="status-pill">
-                            Activo
-                        </span>
+
+                        @if($grupo->cicloEscolar->estaVigente())
+                            <span class="grupo-estado vigente">
+                                Vigente
+                            </span>
+                        @else
+                            <span class="grupo-estado no-vigente">
+                                No vigente
+                            </span>
+                        @endif
+
                     </div>
 
-                    <h3>{{ $grupo['grado'] }}° {{ $grupo['grupo'] }}</h3>
-                    <p>Grupo de educación primaria</p>
+                    <h3>{{ $grupo->nombre_completo }}</h3>
+
+                    <p>
+                        Ciclo escolar {{ $grupo->cicloEscolar->nombre }}
+                    </p>
 
                     <div class="grupo-info">
-                        <span>Clave</span>
-                        <strong>{{ $grupo['clave'] }}</strong>
+                        <span>Alumnos inscritos</span>
+                        <strong>{{ $ocupados }}</strong>
                     </div>
 
                     <div class="grupo-info">
-                        <span>Turno</span>
-                        <strong>{{ $grupo['turno'] }}</strong>
+                        <span>Capacidad máxima</span>
+                        <strong>{{ $grupo->capacidad ?? 'Sin límite' }}</strong>
                     </div>
 
                     <div class="grupo-info">
-                        <span>Alumnos</span>
-                        <strong>{{ $grupo['alumnos'] }}</strong>
+                        <span>Lugares disponibles</span>
+                        <strong>{{ $disponibles ?? 'Sin límite' }}</strong>
                     </div>
 
-                    <button type="button"
-                            class="btn p grupo-ver"
-                            data-grupo='@json($grupo)'>
-                        Ver detalles
-                    </button>
+                    @if($grupo->capacidad !== null)
+
+                        <div style="margin-top:15px;">
+
+                            <small>
+                                Ocupación: {{ $porcentaje }}%
+                            </small>
+
+                            <div class="ocupacion-barra">
+
+                                <div class="ocupacion-progreso"
+                                     style="width:{{ $porcentaje }}%; background:{{ $porcentaje >= 100 ? '#dc2626' : '#0e7490' }};">
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    @endif
+
+                    <div class="grupo-acciones">
+
+                        <a href="{{ route('grupos.show', $grupo) }}"
+                           class="btn p">
+                            Ver detalles
+                        </a>
+
+                        <a href="{{ route('grupos.edit', $grupo) }}"
+                           class="btn">
+                            Editar
+                        </a>
+
+                    </div>
 
                 </article>
 
-            @endforeach
+            @empty
+
+                <p style="padding:25px;">
+                    No se encontraron grupos registrados.
+                </p>
+
+            @endforelse
 
         </div>
 
-        <p id="gruposSinResultados"
-           class="empty-message"
-           hidden>
-            No encontramos grupos con esos filtros.
-        </p>
-
-        <div class="directory-pagination">
-            <span id="contadorGrupos"></span>
-            <span class="dashboard-chip">
-                Información de demostración
-            </span>
+        <div style="margin-top:25px;">
+            {{ $grupos->links() }}
         </div>
 
     </div>
 
 </section>
 
-{{-- VENTANA DE DETALLES --}}
-<div class="student-modal"
-     id="modalGrupo"
-     hidden>
-
-    <div class="student-modal-card"
-         role="dialog"
-         aria-modal="true"
-         aria-labelledby="tituloModalGrupo">
-
-        <div class="modal-top">
-            <h2 id="tituloModalGrupo">
-                Detalles del grupo
-            </h2>
-
-            <button type="button"
-                    class="modal-close"
-                    id="cerrarModalGrupo"
-                    aria-label="Cerrar">
-                ×
-            </button>
-        </div>
-
-        <div class="student-profile">
-            <span class="profile-avatar" id="grupoInicial">
-            </span>
-
-            <div>
-                <h3 id="grupoNombre"></h3>
-                <span class="status-pill">Activo</span>
-            </div>
-        </div>
-
-        <div class="profile-details">
-            <div>
-                <span>Clave</span>
-                <strong id="grupoClave"></strong>
-            </div>
-            <div>
-                <span>Grado</span>
-                <strong id="grupoGrado"></strong>
-            </div>
-            <div>
-                <span>Turno</span>
-                <strong id="grupoTurno"></strong>
-            </div>
-            <div>
-                <span>Alumnos</span>
-                <strong id="grupoTotal"></strong>
-            </div>
-        </div>
-
-        <p class="modal-note">
-            Esta información es de ejemplo.
-            Los alumnos reales se consultarán
-            cuando se conecte la base de datos.
-        </p>
-
-        <button type="button"
-                class="btn p"
-                id="botonCerrarGrupo">
-            Cerrar
-        </button>
-
-    </div>
-</div>
-
 <style>
-.grupos-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-    margin-top: 10px;
-}
-
-.grupo-card {
-    background: #ffffff;
-    border: 1px solid #dce5ec;
-    border-radius: 15px;
-    padding: 22px;
-    transition: box-shadow .2s, transform .2s;
-}
-
-.grupo-card:hover {
-    box-shadow: 0 8px 24px rgba(15, 50, 70, .08);
-    transform: translateY(-2px);
-}
-
-.grupo-card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-}
-
-.grupo-avatar {
-    display: grid;
-    place-items: center;
-    background: #e0f2fe;
-    color: #075985;
-    width: 51px;
-    height: 51px;
-    border-radius: 13px;
-    font-weight: 800;
-    font-size: 18px;
-}
-
-.grupo-card h3 {
-    font-size: 22px;
-    margin: 18px 0 5px;
-}
-
-.grupo-card p {
-    color: #718096;
-    font-size: 13px;
-    margin-bottom: 20px;
-}
-
-.grupo-info {
-    display: flex;
-    justify-content: space-between;
-    border-bottom: 1px solid #edf2f7;
-    padding: 11px 0;
-    gap: 12px;
-}
-
-.grupo-info span {
-    color: #718096;
-}
-
-.grupo-info strong {
-    color: #203447;
-}
-
-.grupo-ver {
-    width: 100%;
-    margin-top: 19px;
-}
-
-#modalGrupo[hidden],
-#gruposSinResultados[hidden] {
-    display: none !important;
-}
-
-@media(max-width:1050px) {
     .grupos-grid {
-        grid-template-columns: repeat(2, 1fr);
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        margin-top: 20px;
     }
-}
 
-@media(max-width:650px) {
-    .grupos-grid {
-        grid-template-columns: 1fr;
+    .grupo-card {
+        background: #ffffff;
+        border: 1px solid #dce5ec;
+        border-radius: 15px;
+        padding: 22px;
+        transition: box-shadow .2s, transform .2s;
     }
-}
+
+    .grupo-card:hover {
+        box-shadow: 0 8px 24px rgba(15, 50, 70, .08);
+        transform: translateY(-2px);
+    }
+
+    .grupo-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .grupo-avatar {
+        display: grid;
+        place-items: center;
+        background: #e0f2fe;
+        color: #075985;
+        min-width: 51px;
+        min-height: 51px;
+        padding: 8px;
+        border-radius: 13px;
+        font-weight: 800;
+        font-size: 18px;
+        overflow-wrap: anywhere;
+    }
+
+    .grupo-card h3 {
+        font-size: 22px;
+        margin: 18px 0 5px;
+    }
+
+    .grupo-card p {
+        color: #718096;
+        font-size: 13px;
+        margin-bottom: 20px;
+    }
+
+    .grupo-info {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid #edf2f7;
+        padding: 11px 0;
+        gap: 12px;
+    }
+
+    .grupo-info span {
+        color: #718096;
+    }
+
+    .grupo-info strong {
+        color: #203447;
+    }
+
+    .grupo-estado {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .vigente {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .no-vigente {
+        background: #e2e8f0;
+        color: #475569;
+    }
+
+    .grupo-acciones {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 20px;
+    }
+
+    .ocupacion-barra {
+        background: #e2e8f0;
+        height: 8px;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-top: 8px;
+    }
+
+    .ocupacion-progreso {
+        height: 100%;
+        border-radius: 10px;
+    }
+
+    @media(max-width:1050px) {
+        .grupos-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media(max-width:650px) {
+        .grupos-grid {
+            grid-template-columns: 1fr;
+        }
+    }
 </style>
-
-<script>
-(function () {
-    function iniciarGrupos() {
-
-        const form = document.getElementById('formBuscarGrupos');
-        if (!form) return;
-
-        const buscar = document.getElementById('buscarGrupo');
-        const grado = document.getElementById('filtroGradoGrupo');
-        const letra = document.getElementById('filtroLetraGrupo');
-        const limpiar = document.getElementById('limpiarGrupos');
-        const contador = document.getElementById('contadorGrupos');
-        const vacio = document.getElementById('gruposSinResultados');
-        const modal = document.getElementById('modalGrupo');
-
-        const tarjetas = Array.from(
-            document.querySelectorAll('.grupo-card')
-        );
-
-        function normalizar(texto) {
-            return String(texto || '')
-                .toLocaleLowerCase('es')
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .trim();
-        }
-
-        function aplicarFiltros() {
-            const texto = normalizar(buscar.value);
-            let visibles = 0;
-
-            tarjetas.forEach(tarjeta => {
-                const nombre = normalizar(tarjeta.dataset.nombre);
-                const clave = normalizar(tarjeta.dataset.clave);
-
-                const coincideTexto =
-                    nombre.includes(texto) ||
-                    clave.includes(texto);
-
-                const coincideGrado =
-                    !grado.value ||
-                    tarjeta.dataset.grado === grado.value;
-
-                const coincideLetra =
-                    !letra.value ||
-                    tarjeta.dataset.grupo === letra.value;
-
-                const mostrar =
-                    coincideTexto && coincideGrado && coincideLetra;
-
-                tarjeta.hidden = !mostrar;
-                tarjeta.style.display = mostrar ? '' : 'none';
-
-                if (mostrar) visibles++;
-            });
-
-            contador.textContent =
-                `Mostrando ${visibles} de ${tarjetas.length} grupos`;
-
-            vacio.hidden = visibles > 0;
-        }
-
-        form.addEventListener('submit', evento => {
-            evento.preventDefault();
-            aplicarFiltros();
-        });
-
-        limpiar.addEventListener('click', () => {
-            buscar.value = '';
-            grado.value = '';
-            letra.value = '';
-            aplicarFiltros();
-        });
-
-        function cerrarModal() {
-            modal.hidden = true;
-        }
-
-        document.querySelectorAll('.grupo-ver')
-            .forEach(boton => {
-                boton.addEventListener('click', () => {
-                    const datos = JSON.parse(boton.dataset.grupo);
-
-                    document.getElementById('grupoNombre').textContent =
-                        datos.nombre;
-                    document.getElementById('grupoInicial').textContent =
-                        datos.grado + datos.grupo;
-                    document.getElementById('grupoClave').textContent =
-                        datos.clave;
-                    document.getElementById('grupoGrado').textContent =
-                        datos.grado + '° ' + datos.grupo;
-                    document.getElementById('grupoTurno').textContent =
-                        datos.turno;
-                    document.getElementById('grupoTotal').textContent =
-                        datos.alumnos;
-
-                    modal.hidden = false;
-                });
-            });
-
-        document.getElementById('cerrarModalGrupo')
-            .addEventListener('click', cerrarModal);
-
-        document.getElementById('botonCerrarGrupo')
-            .addEventListener('click', cerrarModal);
-
-        modal.addEventListener('click', evento => {
-            if (evento.target === modal) cerrarModal();
-        });
-
-        document.addEventListener('keydown', evento => {
-            if (evento.key === 'Escape') cerrarModal();
-        });
-
-        aplicarFiltros();
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', iniciarGrupos);
-    } else {
-        iniciarGrupos();
-    }
-})();
-</script>
 
 @endsection

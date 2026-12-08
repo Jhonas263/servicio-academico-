@@ -64,7 +64,7 @@
     </section>
 
     {{-- Inscripción Rápida de Alumnos al Grupo --}}
-    @if ($asignacionActual && $alumnosDisponibles->isNotEmpty())
+    @if (auth()->user()->rol === 'administrador' && $asignacionActual && $alumnosDisponibles->isNotEmpty())
         <section class="card no-print">
             <form action="{{ route('calificaciones.inscribir') }}" method="POST" style="display: flex; gap: 15px; align-items: end; flex-wrap: wrap;">
                 @csrf
