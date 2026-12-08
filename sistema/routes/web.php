@@ -8,7 +8,7 @@ use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Controllers\PagoController;
 use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\UsuarioController;
 // Configuración inicial del 2FA
 Route::middleware([
     'auth',
@@ -94,6 +94,29 @@ Route::middleware([
     Route::get('/pagos/{pago}/ficha', [PagoController::class, 'ficha'])
         ->middleware(RoleMiddleware::class.':administrador,cajero')
         ->name('pagos.ficha');
+    // SCRUM-24: Gestión de usuarios y roles
+    Route::middleware([
+    RoleMiddleware::class.':administrador',
+    'password.confirm',
+    ])->group(function () {
 
+    Route::resource('usuarios', UsuarioController::class)
+        ->only([
+            'index',
+            'create',
+            'store',
+            'edit',
+            'update',
+        ])
+        ->parameters([
+            'usuarios' => 'usuario',
+        ]);
+
+    Route::patch(
+        '/usuarios/{usuario}/estado',
+        [UsuarioController::class, 'cambiarEstado']
+    )->name('usuarios.estado');
+
+});
 
 });

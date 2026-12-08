@@ -20,6 +20,7 @@ class EnsureActiveUser
         }
 
         if (!$user->activo || !$user->tieneRolValido()) {
+
             Auth::guard('web')->logout();
 
             $request->session()->invalidate();

@@ -16,22 +16,24 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Crear Usuarios Reales del Sistema con Contraseña Hasheada (Seguridad MVP)
-        $admin = User::create([
-            'name' => 'Josué López Álvarez',
-            'email' => 'admin@utt.edu.mx',
-            'password' => Hash::make('1234'),
-            'rol' => 'Administrador',
-            'activo' => true,
-        ]);
+        // 1. Crear Usuarios Reales del Sistema con Contraseña Hasheada (Seguridad MVP) ¡¡¡¡MODO LOCAL NO HABILITADO EN PRODUCCIÓN NI EN NUBE!!!!
+        if (!app()->environment('local')) {
+            throw new \RuntimeException(
+         'Los datos de demostración solo pueden generarse en el entorno local.'
+        );
+        }
 
-        $cajero = User::create([
-            'name' => 'Ángel Roberto Ibáñez',
-            'email' => 'cajero@utt.edu.mx',
-            'password' => Hash::make('1234'),
-            'rol' => 'Cajero Escolar',
-            'activo' => true,
-        ]);
+        $this->call(UserSeeder::class);
+
+        $admin = User::where(
+            'email',
+            'admin@escuela.test'
+        )->firstOrFail();
+
+        $cajero = User::where(
+            'email',
+            'cajero@escuela.test'
+        )->firstOrFail();
 
         // 2. Crear Ciclo Escolar Activo
         $ciclo = CicloEscolar::create([

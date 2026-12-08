@@ -41,7 +41,14 @@
                 <span>Calificaciones</span>
             </a>
         @endif
+        @if (auth()->user()?->esAdministrador())
+            <a href="{{ route('usuarios.index') }}"
+            class="side-link {{ request()->routeIs('usuarios.*') ? 'active' : '' }}"
+                @if(request()->routeIs('usuarios.*')) aria-current="page" @endif>
 
+            <span class="side-icon">👥</span>
+            <span>Usuarios y roles</span></a>
+        @endif
         @if($rol === 'administrador')
             <a href="{{ route('docentes') }}"
                class="side-link {{ request()->routeIs('docentes*') ? 'active' : '' }}"

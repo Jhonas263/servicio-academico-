@@ -37,30 +37,20 @@ class FortifyServiceProvider extends ServiceProvider
         // Autenticación contra la base de datos
         Fortify::authenticateUsing(function (Request $request) {
 
-            $user = User::where(
-                'email',
-                $request->email
-            )->first();
+             $user = User::where(
+            'email',
+            Str::lower(trim((string) $request->email))
+        )->first();
 
-            if (
-                $user &&
-                Hash::check($request->password, $user->password) &&
-                $user->tieneRol(
-                    'administrador',
-                    'secretaria',
-                    'cajero',
-                    'docente',
-                    'tutor',
-                    'alumno',
-                    'direccion',
-                    'rh'
-                )
-            ) {
-                return $user;
-            }
-
-            return null;
-        });
+        if (
+            $user &&
+            Hash::check($request->password, $user->password) &&
+            $user->activo &&
+            $user->tieneRolValido()
+        )   {
+            return $user;
+        }
+        return null;});
 
         Fortify::redirectUserForTwoFactorAuthenticationUsing(
             RedirectIfTwoFactorAuthenticatable::class

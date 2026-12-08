@@ -12,6 +12,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
     public const ROLES = [
+        'superadministrador' => 'Superadministrador',
         'administrador' => 'Administrador',
         'secretaria' => 'Secretaría',
         'cajero' => 'Cajero Escolar',
@@ -49,8 +50,18 @@ class User extends Authenticatable
 
     public function tieneRol(string ...$roles): bool
     {
-        return $this->activo
-            && in_array($this->rol, $roles, true);
+        if (!$this->activo) {
+            return false;
+        }
+
+        if (
+            $this->rol === 'superadministrador' &&
+            in_array('administrador', $roles, true)
+        ) {
+            return true;
+        }
+
+        return in_array($this->rol, $roles, true);
     }
 
     public function tieneRolValido(): bool
@@ -58,9 +69,50 @@ class User extends Authenticatable
         return array_key_exists($this->rol, self::ROLES);
     }
 
+    public function esSuperAdministrador(): bool
+    {
+        return $this->activo
+            && $this->rol === 'superadministrador';
+    }
+
     public function esAdministrador(): bool
     {
         return $this->tieneRol('administrador');
+    }
+
+    public function puedeGestionarUsuario(User $usuario): bool
+    {
+        if (!$this->esAdministrador()) {
+            return false;
+        }
+
+        if ($usuario->rol === 'superadministrador') {
+            return false;
+        }
+
+        if ($this->esSuperAdministrador()) {
+            return true;
+        }
+
+        return $usuario->rol !== 'administrador'
+            || $this->id === $usuario->id;
+    }
+
+    public function rolesAsignables(): array
+    {
+        if (!$this->esAdministrador()) {
+            return [];
+        }
+
+        $roles = self::ROLES;
+
+        unset($roles['superadministrador']);
+
+        if (!$this->esSuperAdministrador()) {
+            unset($roles['administrador']);
+        }
+
+        return $roles;
     }
 
     public function tiene2FAConfirmado(): bool

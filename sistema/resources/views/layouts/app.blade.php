@@ -47,9 +47,8 @@
                         {{ auth()->user()?->name ?? 'Invitado' }}
                     </span>
 
-                    <span class="role-badge">
-                        {{ ucfirst(auth()->user()?->rol ?? 'Sin rol') }}
-                    </span>
+                   <span class="role-badge">
+		    {{ auth()->user()?->nombre_rol ?? 'Sin rol' }}</span>
 
                     <form method="POST" action="{{ route('logout') }}" style="display:inline; margin:0;">
                         @csrf
