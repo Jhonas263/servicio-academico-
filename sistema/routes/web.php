@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Controllers\PagoController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ConstanciaController;
 
 // Configuración inicial del 2FA
 Route::middleware([
@@ -94,6 +95,19 @@ Route::middleware([
     Route::get('/pagos/{pago}/ficha', [PagoController::class, 'ficha'])
         ->middleware(RoleMiddleware::class.':administrador,cajero')
         ->name('pagos.ficha');
+        // SCRUM-23 - Constancias escolares
+        Route::middleware(
+            RoleMiddleware::class . ':administrador,secretaria,direccion'
+        )->prefix('constancias')->name('constancias.')->group(function () {
 
+            Route::get('/', [ConstanciaController::class, 'index'])
+                ->name('index');
+
+            Route::get('/{inscripcion}', [ConstanciaController::class, 'show'])
+                ->name('show');
+
+            Route::get('/{inscripcion}/pdf', [ConstanciaController::class, 'pdf'])
+                ->name('pdf');
+    });
 
 });

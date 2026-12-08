@@ -24,7 +24,7 @@
     <section class="kpis">
         <div class="card kpi">
             <b>{{ $stats['alumnos'] }}</b>
-            <span>Alumnos activos en MySQL</span>
+            <span>Alumnos activos en el sistema</span>
         </div>
         <div class="card kpi">
             <b>{{ $stats['docentes'] }}</b>
@@ -47,6 +47,7 @@
                 <p>Control total del sistema: expedientes con tutores, evaluación académica y recaudación escolar.</p>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
                     <a href="{{ route('alumnos') }}" class="btn">Gestionar Alumnos y Tutores</a>
+                    <a href="{{ route('constancias.index') }}" class="btn">Generar Constancias</a>
                     <a href="{{ route('calificaciones') }}" class="btn">Calificaciones y Actas PDF</a>
                     <a href="{{ route('pagos') }}" class="btn">Control de Pagos</a>
                 </div>

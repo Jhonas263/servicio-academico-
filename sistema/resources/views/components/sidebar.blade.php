@@ -31,7 +31,23 @@
                 <span class="side-icon">♙</span>
                 <span>Alumnos</span>
             </a>
+
         @endif
+
+@if(in_array($rol, ['administrador', 'secretaria', 'direccion'], true))
+
+    <a href="{{ route('constancias.index') }}"
+       class="side-link {{ request()->routeIs('constancias.*') ? 'active' : '' }}"
+       @if(request()->routeIs('constancias.*'))
+           aria-current="page"
+       @endif>
+
+        <span class="side-icon">▤</span>
+        <span>Constancias</span>
+
+    </a>
+
+@endif
 
         @if(in_array($rol, ['administrador', 'docente']))
             <a href="{{ route('calificaciones') }}"
