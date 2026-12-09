@@ -6,18 +6,32 @@ use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use App\Http\Responses\PasswordResetLinkResponse;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use App\Actions\Fortify\ResetUserPassword;
+use App\Actions\Fortify\UpdateUserPassword;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
 {
     public function register(): void
-    {
-        //
-    }
+{
+    $this->app->singleton(
+        FailedPasswordResetLinkRequestResponse::class,
+        PasswordResetLinkResponse::class
+    );
+
+    $this->app->singleton(
+        SuccessfulPasswordResetLinkRequestResponse::class,
+        PasswordResetLinkResponse::class
+    );
+}
 
     public function boot(): void
     {
@@ -29,7 +43,26 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::twoFactorChallengeView(function () {
             return view('auth.two-factor-challenge');
         });
+        // Limitar solicitudes de recuperación de contraseña.
+RateLimiter::for('password-recovery', function (Request $request) {
+    return Limit::perMinute(5)->by($request->ip());
+});
+$this->app->booted(function () {
+    Route::getRoutes()->refreshNameLookups();
 
+    Route::getRoutes()
+        ->getByName('password.email')
+        ?->middleware('throttle:password-recovery');
+
+    Route::getRoutes()
+        ->getByName('password.update')
+        ?->middleware('throttle:password-reset');
+});
+
+// Limitar intentos de restablecimiento de contraseña.
+RateLimiter::for('password-reset', function (Request $request) {
+    return Limit::perMinute(5)->by($request->ip());
+});
         Fortify::confirmPasswordView(function () {
             return view('auth.confirm-password');
         });
@@ -61,7 +94,13 @@ class FortifyServiceProvider extends ServiceProvider
 
             return null;
         });
+        Fortify::resetUserPasswordsUsing(
+        ResetUserPassword::class
+        );
 
+        Fortify::updateUserPasswordsUsing(
+        UpdateUserPassword::class
+        );
         Fortify::redirectUserForTwoFactorAuthenticationUsing(
             RedirectIfTwoFactorAuthenticatable::class
         );
@@ -86,5 +125,14 @@ class FortifyServiceProvider extends ServiceProvider
                 ?? $request->ip()
             );
         });
+        Fortify::requestPasswordResetLinkView(function () {
+    return view('auth.forgot-password');
+});
+
+Fortify::resetPasswordView(function (Request $request) {
+    return view('auth.reset-password', [
+        'request' => $request,
+    ]);
+});
     }
 }

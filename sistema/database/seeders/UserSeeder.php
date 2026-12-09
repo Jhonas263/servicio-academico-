@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
@@ -36,7 +37,7 @@ class UserSeeder extends Seeder
             if (!$user->exists) {
                 $user->forceFill([
                     'name' => $nombre,
-                    'password' => Hash::make('Prueba2026*'),
+                    'password' => Hash::make(Str::random(24).'Aa1!'),
                     'rol' => $rol,
                     'activo' => true,
                     'email_verified_at' => now(),
