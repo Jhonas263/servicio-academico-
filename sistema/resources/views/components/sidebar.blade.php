@@ -76,6 +76,12 @@
                 <span class="side-icon">$</span>
                 <span>Pagos</span>
             </a>
+
+            @if(auth()->user()?->rol === 'administrador')
+                <a href="{{ route('monitoreo') }}" class="side-link {{ request()->routeIs('monitoreo') ? 'active' : '' }}">
+                    Monitoreo y Logs
+                </a>
+            @endif
         @endif
 
     </div>

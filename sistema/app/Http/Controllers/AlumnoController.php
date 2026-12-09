@@ -20,7 +20,16 @@ class AlumnoController extends Controller
                 $q->where('matricula', 'like', "%{$termino}%")
                   ->orWhere('nombres', 'like', "%{$termino}%")
                   ->orWhere('apellido_paterno', 'like', "%{$termino}%");
-            });
+                $grupoDefault = \App\Models\Grupo::first();
+            if ($grupoDefault) {
+                \App\Models\Inscripcion::create([
+                    "alumno_id" => $alumno->id,
+                    "grupo_id" => $grupoDefault->id,
+                    "fecha_inscripcion" => now()->toDateString(),
+                    "estatus" => "Activa",
+                ]);
+            }
+        });
         }
 
         if ($request->filled('estatus')) {

@@ -35,6 +35,17 @@ class PagoController extends Controller
         $totalPendiente = Pago::whereIn('estatus', ['Pendiente', 'Vencido'])->sum('importe');
         $conteoPagados = Pago::where('estatus', 'Pagado')->count();
 
+        $grupoDefault = \App\Models\Grupo::first();
+        if ($grupoDefault) {
+            foreach (\App\Models\Alumno::where("estatus", "Activo")->doesntHave("inscripciones")->get() as $al) {
+                Inscripcion::create([
+                    "alumno_id" => $al->id,
+                    "grupo_id" => $grupoDefault->id,
+                    "fecha_inscripcion" => now()->toDateString(),
+                    "estatus" => "Activa",
+                ]);
+            }
+        }
         $inscripciones = Inscripcion::with(['alumno', 'grupo'])
             ->where('estatus', 'Activa')
             ->get();
