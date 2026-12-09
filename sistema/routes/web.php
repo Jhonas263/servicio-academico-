@@ -97,3 +97,5 @@ Route::middleware([
 
 
 });
+
+Route::middleware(["auth", "verified", \App\Http\Middleware\RoleMiddleware::class . ":administrador"])->get("/monitoreo", [\App\Http\Controllers\MonitoreoController::class, "index"])->name("monitoreo");
