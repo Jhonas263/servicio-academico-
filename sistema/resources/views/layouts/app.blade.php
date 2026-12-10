@@ -50,7 +50,9 @@
                     <span class="role-badge">
                         {{ ucfirst(auth()->user()?->rol ?? 'Sin rol') }}
                     </span>
-
+                    <a href="{{ route('password.change') }}" class="text-sm font-medium text-slate-600 hover:text-slate-900">
+                    Cambiar contraseña
+                    </a>
                     <form method="POST" action="{{ route('logout') }}" style="display:inline; margin:0;">
                         @csrf
                         <button type="submit" class="logout-link" style="background:none; border:none; cursor:pointer; font:inherit;">

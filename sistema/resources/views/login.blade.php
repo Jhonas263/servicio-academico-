@@ -26,7 +26,11 @@
             <p style="text-align:center; margin:0; color:gray; font-size:.9rem;">Ingresa tus credenciales de acceso</p>
 
            {{-- En tu resources/views/login.blade.php --}}
-
+@if (session('status'))
+    <p role="status">
+        {{ session('status') }}
+    </p>
+@endif
 <form action="{{ url('/login') }}" method="POST"
       style="display:grid; gap:16px;">
 
@@ -73,10 +77,11 @@
     </button>
 
 </form>
-
-
- 
-            <a href="#" class="sub">¿Olvidaste tu contraseña?</a>
+@if (Route::has('password.request'))
+    <a href="{{ route('password.request') }}" class="sub">
+        ¿Olvidaste tu contraseña?
+    </a>
+@endif
         </article>
     </div>
 </body>

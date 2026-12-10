@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Controllers\PagoController;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Http\Controllers\PasswordController;
 
 // Configuración inicial del 2FA
 Route::middleware([
@@ -61,7 +62,11 @@ Route::middleware([
     Route::put('/alumnos/{alumno}', [AlumnoController::class, 'update'])
         ->middleware(RoleMiddleware::class.':administrador,secretaria')
         ->name('alumnos.update');
+    Route::view('/cambiar-password', 'auth.change-password')
+    ->name('password.change');
 
+    Route::put('/user/password', [PasswordController::class, 'update'])
+    ->name('user-password.update');
     Route::patch('/alumnos/{alumno}/baja', [AlumnoController::class, 'bajaLogica'])
         ->middleware(RoleMiddleware::class.':administrador,secretaria')
         ->name('alumnos.baja');
